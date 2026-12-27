@@ -1,10 +1,13 @@
 # Quizbench
 
 A study helper that turns a study document into a quiz and predicts the student's level
-(**Fail / Average / Top**) from their quiz attempt with a deep neural network.
+(**Fail / Average / Top**) from their quiz attempt with a deep neural network. It also
+recommends O*NET career matches from a student's interests, skills, abilities, subjects,
+technology areas, and software tools.
 
 Pipeline: **upload study document -> markdown -> sentence chunks -> TF-IDF + K-Means topics
 -> cloze multiple-choice quiz -> student attempt -> 7 features -> neural network prediction**.
+Career pipeline: **profile selections -> 187 O*NET features -> MLP -> top 5 occupations**.
 
 The Python part (ML pipeline + FastAPI AI service), the Spring Boot backend, and the
 React frontend are finished and tested.
@@ -17,26 +20,32 @@ backend/
   README.md                         backend endpoints, config, error codes, run steps
   src/main/java/com/mllab/backend/
     config/ domain/ repository/ dto/ client/ security/ exception/ service/ web/
-  src/test/java/com/mllab/backend/  10 tests (MockMvc integration + JSON contract)
+  src/test/java/com/mllab/backend/  20 tests (MockMvc integration + JSON contract + career)
 python-ai/
+  VIVA_PREP.md                      ML viva preparation notes (concepts, metrics, Q&A)
   step1_chunk_documents.py          sentence splitter helper
   step2_cluster_questions.py        chunk complexity helper
   step3_generate_quiz.py            cloze MCQs + quiz selection (3 easy / 4 medium / 3 hard)
   step5_train_classifier.py         LR / RF / Neural Network + 5-fold CV + ablation
   step8_make_charts.py              renders report charts (PNG) from metrics JSON
+  step9_train_career_model.py       trains O*NET career recommender from synthetic profiles
+  *.csv                             six O*NET 31.1 source files for the career model
   charts/                           generated charts (safe output folder, separate from data)
   service/                          FastAPI AI service
     main.py                         endpoints + error handling
     document_loader.py              PDF / DOCX / MD / TXT -> (title, paragraphs)
     quiz_pipeline.py                steps 1-3 in memory for uploaded documents
     attempts.py                     grading + 7 attempt features
+    career.py                       O*NET features + career MLP inference
     errors.py                       shared error types
-  tests/                            pytest suite (30 tests)
+  tests/                            pytest suite (41 tests)
   data/
     attempts.csv                    10,000 simulated attempts (training dataset)
     docs/02_linear_regression.md    sample study document
     classifier_metrics.json         test metrics, CV and ablation
+    career_metrics.json             career data, architecture and results
   models/student_classifier.joblib  trained neural network bundle
+  models/career_recommender.joblib  trained career recommender bundle
   requirements.txt                  pinned dependencies
 frontend/                           React 19 + Vite + TypeScript single-page app
   README.md                         pages, scripts, env vars, design and test notes
@@ -48,9 +57,7 @@ frontend/                           React 19 + Vite + TypeScript single-page app
     hooks/                          document title, elapsed-time clock
     context/                        auth, system status, toasts
     components/                     AppShell, UploadTray, dialogs, badges, icons
-    pages/                          Login, Dashboard, QuizOverview, Attempt, Result, History, Model, NotFound
-PROJECT_CONTEXT.md                  handoff notes for continuing the project
-REPORT.md                           full results and evidence
+    pages/                          Login, Dashboard, QuizOverview, Attempt, Result, History, Career, Model, NotFound
 ```
 
 ## Requirements
@@ -67,7 +74,8 @@ py -m pip install -r requirements.txt
 ## Run the ML pipeline (from `python-ai/`)
 
 ```
-py step5_train_classifier.py      # train the models, save model + data/classifier_metrics.json
+py step5_train_classifier.py      # train the student classifier, save model + metrics JSON
+py step9_train_career_model.py    # train the career recommender, save model + metrics JSON
 py step8_make_charts.py           # rebuild charts/*.png from the metrics JSON
 ```
 
@@ -84,7 +92,7 @@ py -m uvicorn service.main:app --host 127.0.0.1 --port 8000
 
 Interactive docs: http://localhost:8000/docs
 
-Set an API key to protect the write/upload endpoints (recommended; keep the service on
+Set an API key to protect the service endpoints (recommended; keep the service on
 localhost or behind Spring Boot):
 
 ```
@@ -93,8 +101,8 @@ py -m uvicorn service.main:app --host 127.0.0.1 --port 8000
 ```
 
 When `SERVICE_API_KEY` is set, send the header `X-API-Key: <secret>` to
-`POST /documents/quiz`, `POST /attempts`, and `POST /predict`.
-`GET /health` and `GET /model/info` stay open.
+`POST /documents/quiz`, `POST /attempts`, `POST /predict`, `GET /career/options`, and
+`POST /career/recommend`. `GET /health` and `GET /model/info` stay open.
 
 ### Endpoints
 
@@ -102,6 +110,8 @@ When `SERVICE_API_KEY` is set, send the header `X-API-Key: <secret>` to
 |---|---|---|
 | GET | `/health` | service + model status |
 | GET | `/model/info` | model architecture, full test metrics (per-class report + confusion matrices), CV, ablation |
+| GET | `/career/options` | profile options for skills, abilities, interests, subjects, tech areas, tools |
+| POST | `/career/recommend` | career profile -> top 5 O*NET occupations with explanations |
 | POST | `/documents/quiz` | upload a document (multipart `file`), optional `?seed=N` |
 | POST | `/attempts` | grade answers + predict class |
 | POST | `/predict` | predict class from 7 features directly |
@@ -137,10 +147,11 @@ Main endpoints (JWT bearer auth except register/login/health/model-info):
 - `POST /api/quizzes/{id}/attempts` -> start attempt (server records `startedAt`)
 - `POST /api/attempts/{id}/submit` -> server-side timing, grading via FastAPI, saves result
 - `GET /api/attempts/{id}`, `GET /api/attempts?quizId=`
+- `GET /api/career/options`, `POST /api/career/recommend`
 - `GET /api/system/health`, `GET /api/system/model-info`
 
 See `backend/README.md` for payloads, config variables and the full error-code table.
-Backend tests: `.\mvnw.cmd test` (10 tests).
+Backend tests: `.\mvnw.cmd test` (20 tests).
 
 ## Run the React frontend (from `frontend/`)
 
@@ -164,8 +175,9 @@ are saved by the backend.
   serves it on http://localhost:4173. `npm run typecheck` checks types only.
 - Pages: `/login` (login + create account), `/` dashboard and upload, `/quiz/:id`
   overview, `/attempt/:id` quiz (timer, answer sheet, keyboard shortcuts), `/result/:id`,
-  `/history`, `/model` (model report: architecture, accuracy, per-class scores, confusion
-  matrix, cross-validation, ablation, and real benchmarks), plus a not-found page.
+  `/history`, `/career` (career recommendation form and results), `/model` (model report:
+  architecture, accuracy, per-class scores, confusion matrix, cross-validation, ablation),
+  plus a not-found page.
 
 See `frontend/README.md` for pages, design notes, storage keys and verification details.
 
@@ -177,10 +189,11 @@ Python (from `python-ai/`):
 py -m pytest
 ```
 
-30 tests. The suite covers the quiz mix, seed-based retakes, PDF/DOCX/TXT/MD loading
+41 tests. The suite covers the quiz mix, seed-based retakes, PDF/DOCX/TXT/MD loading
 (incl. a slide-deck style multi-page PDF), upload errors, grading scenarios
 (Top/Average/Fail/unanswered), validation errors, 404/500 handling, the 503
-model-not-loaded path, and API-key enforcement.
+model-not-loaded paths, API-key enforcement, and career preprocessing, validation,
+recommendations and explanation contracts.
 
 Backend (from `backend/`):
 
@@ -188,7 +201,7 @@ Backend (from `backend/`):
 .\mvnw.cmd test
 ```
 
-10 tests (MockMvc integration + JSON contract).
+20 tests (MockMvc integration, JSON contract, career API).
 
 Frontend (from `frontend/`):
 
@@ -210,6 +223,10 @@ temporary test script and screenshots are not part of the repo.
   Neural Network 90.30% (the app always loads the neural network).
 - No real student dataset is included in this copy of the repo; the numbers above are
   the only benchmark results reproduced by the current files.
+- The career recommender is trained on 58,240 synthetic profiles sampled from 910 O*NET
+  31.1 occupations (not real students). On its synthetic test split it gets 22.53% top-1 and
+  47.04% top-5 accuracy; match scores are profile similarity, not chance of career success.
+- `python-ai/VIVA_PREP.md` is the up-to-date study guide for ML viva preparation.
 
 ## Frontend notes and limits
 
