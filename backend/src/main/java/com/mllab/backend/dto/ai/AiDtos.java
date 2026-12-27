@@ -50,6 +50,16 @@ public final class AiDtos {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AiCareerRequest(
+            @JsonProperty("interests") List<String> interests,
+            @JsonProperty("skills") List<String> skills,
+            @JsonProperty("abilities") List<String> abilities,
+            @JsonProperty("subjects") List<String> subjects,
+            @JsonProperty("tech_areas") List<String> techAreas,
+            @JsonProperty("software_tools") List<String> softwareTools) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record AiQuestionResult(
             @JsonProperty("question_id") String questionId,
             @JsonProperty("correct") Boolean correct,

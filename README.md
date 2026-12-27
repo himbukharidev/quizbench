@@ -13,19 +13,16 @@ React frontend are finished and tested.
 
 ```
 backend/
-  pom.xml, mvnw, mvnw.cmd           Spring Boot 3.5.16 project (Java 23, Maven wrapper)
+  pom.xml, mvnw, mvnw.cmd           Spring Boot 3.5.16 project (Java 21, Maven wrapper)
   README.md                         backend endpoints, config, error codes, run steps
   src/main/java/com/mllab/backend/
     config/ domain/ repository/ dto/ client/ security/ exception/ service/ web/
   src/test/java/com/mllab/backend/  10 tests (MockMvc integration + JSON contract)
 python-ai/
-  step1_chunk_documents.py          fixed-pattern markdown -> sentence chunks
-  step2_cluster_questions.py        TF-IDF + K-Means + candidate questions
+  step1_chunk_documents.py          sentence splitter helper
+  step2_cluster_questions.py        chunk complexity helper
   step3_generate_quiz.py            cloze MCQs + quiz selection (3 easy / 4 medium / 3 hard)
-  step4_simulate_attempts.py        6,000 simulated attempts + 7 features + labels
   step5_train_classifier.py         LR / RF / Neural Network + 5-fold CV + ablation
-  step6_train_real_classifier.py    UCI Student Performance real benchmark
-  step7_train_oulad_classifier.py   OULAD real benchmark (discussion only)
   step8_make_charts.py              renders report charts (PNG) from metrics JSON
   charts/                           generated charts (safe output folder, separate from data)
   service/                          FastAPI AI service
@@ -34,9 +31,12 @@ python-ai/
     quiz_pipeline.py                steps 1-3 in memory for uploaded documents
     attempts.py                     grading + 7 attempt features
     errors.py                       shared error types
-  tests/                            pytest suite (31 tests)
-  data/                             generated data, metrics, sample docs, real datasets
-  models/                           trained model bundles (.joblib)
+  tests/                            pytest suite (30 tests)
+  data/
+    attempts.csv                    10,000 simulated attempts (training dataset)
+    docs/02_linear_regression.md    sample study document
+    classifier_metrics.json         test metrics, CV and ablation
+  models/student_classifier.joblib  trained neural network bundle
   requirements.txt                  pinned dependencies
 frontend/                           React 19 + Vite + TypeScript single-page app
   README.md                         pages, scripts, env vars, design and test notes
@@ -55,43 +55,31 @@ REPORT.md                           full results and evidence
 
 ## Requirements
 
-- Python 3.15 (tested), Windows PowerShell 5.1
-- Java 23 for the Spring Boot backend (Maven wrapper included, no system Maven needed)
-- Node.js 20.19+ or 22.12+ and npm for the React frontend (tested with Node 26.15.1 / npm 11.21.3).
-  On this machine Node is not on PATH; a portable copy is at `.tools/node-v26.15.1-win-x64`:
-
-```
-$env:Path = "C:\Users\BILAL\Desktop\ML Final lab\.tools\node-v26.15.1-win-x64;$env:Path"
-```
-
+- Python 3.14 (tested), Windows PowerShell 5.1. On Windows use `py` if `python` is not on PATH.
+- Java 21+ for the Spring Boot backend (Maven wrapper included, no system Maven needed)
+- Node.js 20.19+ or 22.12+ and npm for the React frontend (tested with Node 24.15.0 / npm 11.12.1)
 - Install Python dependencies from `python-ai/`:
 
 ```
-python -m pip install -r requirements.txt
+py -m pip install -r requirements.txt
 ```
 
 ## Run the ML pipeline (from `python-ai/`)
 
 ```
-python step1_chunk_documents.py
-python step2_cluster_questions.py
-python step3_generate_quiz.py
-python step4_simulate_attempts.py
-python step5_train_classifier.py
-python step6_train_real_classifier.py
-python step7_train_oulad_classifier.py
-python step8_make_charts.py
+py step5_train_classifier.py      # train the models, save model + data/classifier_metrics.json
+py step8_make_charts.py           # rebuild charts/*.png from the metrics JSON
 ```
 
-All scripts use fixed seeds (42), so outputs are reproducible.
-`step6` and `step7` are real-data benchmarks only; the app loads the step 5 neural network.
-`step8` only reads the metrics JSON files and writes PNG charts to `python-ai/charts/`
-(data and models are never modified). See `REPORT.md` for the charts.
+`step1`, `step2` and `step3` are helper modules used in memory by the FastAPI quiz
+pipeline. Training uses fixed seed 42, so results are reproducible.
+`step8` only reads the metrics JSON and writes PNG charts to `python-ai/charts/`
+(data and models are never modified).
 
 ## Run the AI service (from `python-ai/`)
 
 ```
-uvicorn service.main:app --host 127.0.0.1 --port 8000
+py -m uvicorn service.main:app --host 127.0.0.1 --port 8000
 ```
 
 Interactive docs: http://localhost:8000/docs
@@ -101,7 +89,7 @@ localhost or behind Spring Boot):
 
 ```
 $env:SERVICE_API_KEY="choose-a-secret"
-uvicorn service.main:app --host 127.0.0.1 --port 8000
+py -m uvicorn service.main:app --host 127.0.0.1 --port 8000
 ```
 
 When `SERVICE_API_KEY` is set, send the header `X-API-Key: <secret>` to
@@ -113,7 +101,7 @@ When `SERVICE_API_KEY` is set, send the header `X-API-Key: <secret>` to
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | service + model status |
-| GET | `/model/info` | model architecture, full test metrics (per-class report + confusion matrices), CV, ablation, real benchmarks |
+| GET | `/model/info` | model architecture, full test metrics (per-class report + confusion matrices), CV, ablation |
 | POST | `/documents/quiz` | upload a document (multipart `file`), optional `?seed=N` |
 | POST | `/attempts` | grade answers + predict class |
 | POST | `/predict` | predict class from 7 features directly |
@@ -186,13 +174,13 @@ See `frontend/README.md` for pages, design notes, storage keys and verification 
 Python (from `python-ai/`):
 
 ```
-python -m pytest
+py -m pytest
 ```
 
-The suite covers the pipeline vs saved artifacts, quiz mix, seed-based retakes,
-PDF/DOCX/TXT/MD loading (incl. a slide-deck style multi-page PDF), upload errors,
-grading scenarios (Top/Average/Fail/unanswered), validation errors, 404/500 handling,
-the 503 model-not-loaded path, and API-key enforcement.
+30 tests. The suite covers the quiz mix, seed-based retakes, PDF/DOCX/TXT/MD loading
+(incl. a slide-deck style multi-page PDF), upload errors, grading scenarios
+(Top/Average/Fail/unanswered), validation errors, 404/500 handling, the 503
+model-not-loaded path, and API-key enforcement.
 
 Backend (from `backend/`):
 
@@ -215,12 +203,13 @@ temporary test script and screenshots are not part of the repo.
 
 ## Honest notes about the results
 
-- The main classifier is trained on **6,000 simulated attempts** (98.92% test accuracy).
-  The labels come from a simulated hidden ability, so very high accuracy is expected.
-- On **real** student data (UCI Student Performance, 1,044 rows) accuracy is **86.12%**.
-- On **OULAD** (32,593 real student-module rows) the best benchmark is 88.2% accuracy with
-  Random Forest (macro F1 0.804; Top class recall is only 0.54).
-- See `REPORT.md` for cross-validation, confusion matrices, ablation, and limitations.
+- The main classifier is trained on **10,000 simulated attempts** (90.30% test accuracy,
+  89.86% 5-fold CV). The labels come from a simulated hidden ability, so the score
+  reflects synthetic data rather than real students.
+- Model comparison on the same split: Logistic Regression 90.35%, Random Forest 90.00%,
+  Neural Network 90.30% (the app always loads the neural network).
+- No real student dataset is included in this copy of the repo; the numbers above are
+  the only benchmark results reproduced by the current files.
 
 ## Frontend notes and limits
 

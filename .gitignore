@@ -20,6 +20,7 @@ service.env
 
 # Local scratch downloads
 *.zip_old
+python-ai/data/_sw_common_tmp.csv
 
 # Java / Maven
 backend/target/

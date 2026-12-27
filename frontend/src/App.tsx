@@ -11,6 +11,7 @@ const QuizOverviewPage = lazy(() => import('./pages/QuizOverviewPage'));
 const AttemptPage = lazy(() => import('./pages/AttemptPage'));
 const ResultPage = lazy(() => import('./pages/ResultPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const CareerRecommendationPage = lazy(() => import('./pages/CareerRecommendationPage'));
 const ModelPage = lazy(() => import('./pages/ModelPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="quiz/:quizId" element={<QuizOverviewPage />} />
         <Route path="result/:attemptId" element={<ResultPage />} />
         <Route path="history" element={<HistoryPage />} />
+        <Route path="career" element={<CareerRecommendationPage />} />
         <Route path="model" element={<ModelPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

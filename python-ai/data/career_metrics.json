@@ -1,0 +1,74 @@
+{
+  "model_name": "career_mlp",
+  "trained_at": "2026-12-27T18:50:02+00:00",
+  "onet_version": "31.1",
+  "dataset": {
+    "onet_version": "31.1",
+    "occupation_rows": 1016,
+    "supported_occupations": 910,
+    "essential_skills": 10,
+    "transferable_skills": 25,
+    "abilities": 52,
+    "interests": 6,
+    "subjects": 8,
+    "tech_areas": 9,
+    "software_tools": 77,
+    "software_rows_for_supported": 31194,
+    "feature_count": 187
+  },
+  "feature_groups": {
+    "skills": 35,
+    "abilities": 52,
+    "interests": 6,
+    "subjects": 8,
+    "tech_areas": 9,
+    "software_tools": 77
+  },
+  "synthetic_training": {
+    "samples_per_occupation": 64,
+    "total_profiles": 58240,
+    "random_seed": 42,
+    "label_source": "O*NET-SOC occupation code",
+    "description": "Each synthetic profile selects weighted-random subsets of skills (5-9), abilities (5-9), interests (2-3), academic subjects (2-4) and technology areas (1-3) from one occupation's O*NET profile, plus optional software tools (skipped 20% of the time; otherwise 2-7 tools, mostly occupation tools). Weights raise O*NET profile values to power 2.5 so profiles emphasize each occupation's strongest features."
+  },
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratify": "occupation_code",
+    "train_profiles": 46592,
+    "test_profiles": 11648,
+    "train_occupations": 910,
+    "test_occupations": 910,
+    "duplicate_rows_across_splits": 0
+  },
+  "architecture": {
+    "model_type": "MLPClassifier",
+    "input_units": 187,
+    "hidden_layer_sizes": [
+      128,
+      64
+    ],
+    "hidden_activation": "relu",
+    "output_units": 910,
+    "output_activation": "softmax",
+    "loss": "log_loss",
+    "solver": "adam",
+    "random_state": 42,
+    "max_iter": 60,
+    "alpha": 0.02,
+    "early_stopping": true,
+    "validation_fraction": 0.1,
+    "n_iter_no_change": 5,
+    "n_iter": 20,
+    "best_validation_score": 0.2361,
+    "parameter_count": 91470,
+    "scaler": "StandardScaler"
+  },
+  "results": {
+    "top1_accuracy": 0.2253,
+    "top5_accuracy": 0.4704,
+    "macro_f1": 0.2167
+  },
+  "training_seconds": 70.06,
+  "evaluation_note": "Training profiles are engineered synthetic student profiles sampled from each occupation's O*NET 31.1 profile; they are not real students or outcomes. The stratified 80/20 split holds out independently sampled profiles for the same 910 occupations (every occupation is present in both splits, with no duplicate rows), because a closed-set classifier cannot predict occupation labels excluded from training. Metrics measure recovery of synthetic profiles and are not evidence of real-world career success or accuracy for real students."
+}

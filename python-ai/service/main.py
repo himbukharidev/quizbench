@@ -7,14 +7,17 @@ Endpoints:
     GET  /health          -> service + model status
     GET  /model/info      -> architecture, features, full test metrics (per-class reports,
                              confusion matrices), CV, ablation
+    GET  /career/options  -> career profile options (O*NET skills, abilities, interests, ...)
+    POST /career/recommend -> career profile -> top-5 O*NET occupations with match scores
     POST /documents/quiz  -> upload PDF/DOCX/MD/TXT (+ optional ?seed=N) -> quiz + answer key
     POST /attempts        -> submitted answers -> score, 7 features, Top/Average/Fail
     POST /predict         -> 7 attempt features -> Top/Average/Fail + probabilities
 
 Security / integrity:
     - Set env var SERVICE_API_KEY to require the `X-API-Key` header on
-      /documents/quiz, /attempts and /predict (Spring sends it). When unset,
-      endpoints are open for local development; keep uvicorn on 127.0.0.1.
+      /documents/quiz, /career/options, /career/recommend, /attempts and /predict
+      (Spring sends it). When unset, endpoints are open for local development;
+      keep uvicorn on 127.0.0.1.
     - `/documents/quiz` is server-to-server: Spring must store `answer_key`
       and never send it to the browser.
     - `time_sec` must be computed by the Spring backend from served_at /
@@ -30,6 +33,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -43,8 +47,16 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .attempts import grade_answers
+from .career import CareerState
 from .document_loader import MAX_FILE_BYTES, load_document
-from .errors import DocumentError, ModelNotLoadedError, PredictionError
+from .errors import (
+    CareerModelNotLoadedError,
+    CareerPredictionError,
+    CareerValidationError,
+    DocumentError,
+    ModelNotLoadedError,
+    PredictionError,
+)
 from .quiz_pipeline import generate_quiz
 
 logging.basicConfig(
@@ -57,6 +69,10 @@ ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = ROOT / "models" / "student_classifier.joblib"
 METRICS_PATH = ROOT / "data" / "classifier_metrics.json"
 SERVICE_API_KEY = os.getenv("SERVICE_API_KEY", "").strip()
+MODEL_NOT_LOADED_MESSAGE = (
+    "The prediction model is not loaded. "
+    "Train it with step5_train_classifier.py first."
+)
 
 
 class AttemptFeatures(BaseModel):
@@ -74,6 +90,17 @@ class AttemptFeatures(BaseModel):
 class PredictionResponse(BaseModel):
     label: str
     probabilities: dict[str, float]
+
+
+class CareerProfileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    interests: list[str] = Field(default_factory=list, max_length=6)
+    skills: list[str] = Field(default_factory=list, max_length=35)
+    abilities: list[str] = Field(default_factory=list, max_length=52)
+    subjects: list[str] = Field(default_factory=list, max_length=8)
+    tech_areas: list[str] = Field(default_factory=list, max_length=9)
+    software_tools: list[str] = Field(default_factory=list, max_length=77)
 
 
 class QuizQuestion(BaseModel):
@@ -162,23 +189,22 @@ class ModelState:
 
     def predict(self, payload: dict[str, Any]) -> tuple[str, dict[str, float]]:
         if self.bundle is None:
-            raise ModelNotLoadedError(
-                "The prediction model is not loaded. Train it with step5_train_classifier.py first."
-            )
+            raise ModelNotLoadedError(MODEL_NOT_LOADED_MESSAGE)
         feature_names = self.bundle["features"]
         model = self.bundle["model"]
         row = pd.DataFrame([{name: payload[name] for name in feature_names}])
         probabilities = model.predict_proba(row)[0]
         classes = [str(label) for label in model.classes_]
+        predicted = classes[int(probabilities.argmax())]
         prob_map = {
             label: round(float(probability), 4)
             for label, probability in zip(classes, probabilities)
         }
-        predicted = max(prob_map, key=prob_map.get)
         return predicted, prob_map
 
 
 model_state = ModelState()
+career_state = CareerState()
 
 
 def require_api_key(
@@ -194,6 +220,7 @@ def require_api_key(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     model_state.load()
+    career_state.load()
     yield
 
 
@@ -248,6 +275,37 @@ async def handle_document_error(request: Request, exc: DocumentError) -> JSONRes
     return error_response(request, exc.status_code, exc.code, str(exc))
 
 
+@app.exception_handler(CareerModelNotLoadedError)
+async def handle_career_model_not_loaded(
+    request: Request, exc: CareerModelNotLoadedError
+) -> JSONResponse:
+    logger.error("Career model unavailable on %s %s: %s", request.method, request.url.path, exc)
+    return error_response(request, 503, "career_model_not_loaded", str(exc))
+
+
+@app.exception_handler(CareerValidationError)
+async def handle_career_validation_error(
+    request: Request, exc: CareerValidationError
+) -> JSONResponse:
+    logger.warning("Career profile rejected on %s %s: %s", request.method, request.url.path, exc)
+    return error_response(
+        request, 422, "validation_error", str(exc), exc.details or None
+    )
+
+
+@app.exception_handler(CareerPredictionError)
+async def handle_career_prediction_error(
+    request: Request, exc: CareerPredictionError
+) -> JSONResponse:
+    logger.error("Career prediction failed on %s %s: %s", request.method, request.url.path, exc)
+    return error_response(
+        request,
+        500,
+        "career_prediction_failed",
+        "The career model could not score this profile.",
+    )
+
+
 @app.exception_handler(RequestValidationError)
 async def handle_validation_error(
     request: Request, exc: RequestValidationError
@@ -281,10 +339,6 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
 
 
 def _run_prediction(features: dict[str, Any]) -> tuple[str, dict[str, float]]:
-    if not model_state.loaded:
-        raise ModelNotLoadedError(
-            "The prediction model is not loaded. Train it with step5_train_classifier.py first."
-        )
     try:
         return model_state.predict(features)
     except ModelNotLoadedError:
@@ -293,13 +347,13 @@ def _run_prediction(features: dict[str, Any]) -> tuple[str, dict[str, float]]:
         raise PredictionError(str(exc)) from exc
 
 
-
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
         "status": "ok" if model_state.loaded else "degraded",
         "model_loaded": model_state.loaded,
         "model_name": model_state.bundle.get("model_name") if model_state.loaded else None,
+        "career_model_loaded": career_state.loaded,
         "features": model_state.bundle.get("features", []) if model_state.loaded else [],
     }
 
@@ -314,6 +368,7 @@ def _read_metrics_file(path: Path) -> dict[str, Any] | None:
         return None
 
 
+@lru_cache(maxsize=1)
 def _load_metrics() -> dict[str, Any] | None:
     return _read_metrics_file(METRICS_PATH)
 
@@ -357,7 +412,7 @@ def model_info() -> dict[str, Any]:
     return {
         "model_loaded": model_state.loaded,
         "model_name": bundle.get("model_name"),
-        "model_file": str(MODEL_PATH.relative_to(ROOT)),
+        "model_file": MODEL_PATH.relative_to(ROOT).as_posix(),
         "features": features,
         "classes": bundle.get("classes", []),
         "hidden_layers": bundle.get("hidden_layers"),
@@ -440,3 +495,20 @@ def submit_attempt(attempt: AttemptRequest) -> AttemptResponse:
 def predict(attempt: AttemptFeatures) -> PredictionResponse:
     label, probabilities = _run_prediction(attempt.model_dump())
     return PredictionResponse(label=label, probabilities=probabilities)
+
+
+@app.get("/career/options", dependencies=[Depends(require_api_key)])
+def career_options() -> dict[str, Any]:
+    """Profile options and grouped O*NET features for the career recommender."""
+    return career_state.options()
+
+
+@app.post("/career/recommend", dependencies=[Depends(require_api_key)])
+def recommend_career(profile: CareerProfileRequest) -> dict[str, Any]:
+    """Score a student career profile and return the top-5 matching occupations."""
+    try:
+        return career_state.recommend(profile.model_dump())
+    except (CareerModelNotLoadedError, CareerValidationError, CareerPredictionError):
+        raise
+    except Exception as exc:
+        raise CareerPredictionError(str(exc)) from exc

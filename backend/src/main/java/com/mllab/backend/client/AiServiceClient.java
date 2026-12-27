@@ -4,8 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mllab.backend.dto.ai.AiDtos.AiAttemptRequest;
 import com.mllab.backend.dto.ai.AiDtos.AiAttemptResponse;
+import com.mllab.backend.dto.ai.AiDtos.AiCareerRequest;
 import com.mllab.backend.dto.ai.AiDtos.AiQuizResponse;
+import com.mllab.backend.dto.error.ErrorResponse.FieldViolation;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -108,6 +112,14 @@ public class AiServiceClient {
         return getMap("/model/info");
     }
 
+    public Map<String, Object> careerOptions() {
+        return getMap("/career/options");
+    }
+
+    public Map<String, Object> recommendCareer(AiCareerRequest request) {
+        return postMap("/career/recommend", request);
+    }
+
     private Map<String, Object> getMap(String path) {
         try {
             Map<String, Object> response = client.get()
@@ -130,10 +142,35 @@ public class AiServiceClient {
         }
     }
 
+    private Map<String, Object> postMap(String path, Object body) {
+        try {
+            Map<String, Object> response = client.post()
+                    .uri(path)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, this::handleError)
+                    .body(MAP_TYPE);
+            if (response == null) {
+                throw new AiServiceException(502, "ai_service_error", "The AI service returned an empty response.");
+            }
+            return response;
+        } catch (ResourceAccessException ex) {
+            log.warn("AI service is not reachable: {}", ex.getMessage());
+            throw AiServiceException.unreachable();
+        } catch (AiServiceException ex) {
+            throw ex;
+        } catch (RestClientException ex) {
+            log.warn("AI service request failed for {}", path, ex);
+            throw new AiServiceException(502, "ai_service_error", "The AI service returned an unreadable response.");
+        }
+    }
+
     private void handleError(org.springframework.http.HttpRequest request, ClientHttpResponse response) throws java.io.IOException {
         int status = response.getStatusCode().value();
         String code = "ai_service_error";
         String message = "The AI service returned an error.";
+        List<FieldViolation> details = new ArrayList<>();
         try (InputStream body = response.getBody()) {
             JsonNode root = objectMapper.readTree(body);
             JsonNode error = root.path("error");
@@ -144,12 +181,26 @@ public class AiServiceClient {
                 if (error.hasNonNull("message")) {
                     message = error.get("message").asText();
                 }
+                JsonNode detailNodes = error.path("details");
+                if (detailNodes.isArray()) {
+                    for (JsonNode detail : detailNodes) {
+                        if (detail.isObject()
+                                && detail.hasNonNull("field")
+                                && detail.hasNonNull("message")) {
+                            String type = detail.hasNonNull("type") ? detail.get("type").asText() : "invalid";
+                            details.add(new FieldViolation(
+                                    detail.get("field").asText(),
+                                    detail.get("message").asText(),
+                                    type));
+                        }
+                    }
+                }
             }
         } catch (Exception ex) {
             log.debug("Could not parse AI service error body (status {})", status, ex);
         }
         log.warn("AI service error: status={} code={} message={}", status, code, message);
-        throw new AiServiceException(status, code, message);
+        throw new AiServiceException(status, code, message, details);
     }
 
     private MediaType resolveMediaType(String contentType) {

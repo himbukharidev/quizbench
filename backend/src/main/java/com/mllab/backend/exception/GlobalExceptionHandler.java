@@ -53,7 +53,7 @@ public class GlobalExceptionHandler {
             status = HttpStatus.BAD_GATEWAY;
         }
         log.warn("AI service error on {} {}: status={} code={}", request.getMethod(), request.getRequestURI(), ex.getStatus(), ex.getCode());
-        return build(request, status, ex.getCode(), ex.getMessage(), null);
+        return build(request, status, ex.getCode(), ex.getMessage(), ex.getDetails());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

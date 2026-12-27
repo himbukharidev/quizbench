@@ -314,5 +314,5 @@
     }
   },
   "selected_model": "neural_network",
-  "saved_model": "models\\student_classifier.joblib"
+  "saved_model": "models/student_classifier.joblib"
 }

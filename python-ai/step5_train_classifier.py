@@ -1,6 +1,6 @@
 """Step 5: supervised learning - predict the 3 student classes from quiz attempts.
 
-Input : attempts-v6.csv (only observable attempt features + label)
+Input : data/attempts.csv (only observable attempt features + label)
 Models: Logistic Regression (baseline), Random Forest, Deep Neural Network
         (MLP with 4 hidden layers: 64 -> 32 -> 16 -> 8 -> 3 output classes,
          sigmoid hidden activations, softmax output, Adam optimizer)
@@ -31,9 +31,9 @@ from sklearn.preprocessing import StandardScaler
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 MODELS_DIR = ROOT / "models"
-ATTEMPTS_PATH = ROOT / "attempts-v6.csv"
+ATTEMPTS_PATH = DATA_DIR / "attempts.csv"
 if not ATTEMPTS_PATH.exists():
-    raise FileNotFoundError("Missing required dataset: attempts-v6.csv")
+    raise FileNotFoundError(f"Missing required dataset: {ATTEMPTS_PATH}")
 METRICS_PATH = DATA_DIR / "classifier_metrics.json"
 MODEL_PATH = MODELS_DIR / "student_classifier.joblib"
 
@@ -256,7 +256,7 @@ def main() -> None:
         "ablation": ablation,
         "results": results,
         "selected_model": best_name,
-        "saved_model": str(MODEL_PATH.relative_to(ROOT)),
+        "saved_model": MODEL_PATH.relative_to(ROOT).as_posix(),
     }
     METRICS_PATH.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 

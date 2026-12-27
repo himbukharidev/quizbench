@@ -33,11 +33,6 @@ NOT_DISTRACTORS = {
     "weight", "large", "small", "line", "hand", "test", "most", "such",
 }
 
-try:  # optional: real POS tagging when NLTK + its tagger data are installed
-    from nltk import pos_tag as _nltk_pos_tag
-except Exception:
-    _nltk_pos_tag = None
-
 NOUN_SUFFIXES = (
     "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ship", "hood",
     "ism", "ist", "age", "ure", "ics", "logy", "graph", "meter", "oid", "dom",
@@ -67,7 +62,7 @@ NOT_NOUNS = {
 
 
 def is_noun_like(word: str, previous: str | None) -> bool:
-    """Offline noun/technical-word heuristic used when POS tagging is unavailable."""
+    """Offline noun/technical-word heuristic (no external tagger required)."""
     if word in NOT_NOUNS:
         return False
     if len(word) > 4 and word.endswith("ly"):
@@ -86,18 +81,8 @@ def is_noun_like(word: str, previous: str | None) -> bool:
 
 
 def noun_words(text: str) -> set[str]:
-    """Lowercased noun tokens: NLTK POS tags when available, heuristic otherwise."""
-    tokens = WORD_RE.findall(text)
-    if _nltk_pos_tag is not None:
-        try:
-            return {
-                word.lower()
-                for word, tag in _nltk_pos_tag(tokens)
-                if tag.startswith("NN")
-            }
-        except Exception:
-            pass
-    words = [word.lower() for word in tokens]
+    """Lowercased noun-like tokens found with the offline heuristic."""
+    words = [word.lower() for word in WORD_RE.findall(text)]
     return {
         word
         for index, word in enumerate(words)

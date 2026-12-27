@@ -2,6 +2,9 @@ import type {
   AttemptResult,
   AttemptSummary,
   AuthResponse,
+  CareerOptions,
+  CareerProfileInput,
+  CareerRecommendationResponse,
   ErrorEnvelope,
   FieldViolation,
   ModelInfo,
@@ -35,6 +38,9 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   ai_service_error: 'The AI service sent back something unexpected. Try again.',
   prediction_failed: 'The AI service could not grade this attempt. Your answers are safe. Try again.',
   model_not_loaded: 'The AI model is not loaded yet. Check the Python service, then try again.',
+  career_model_not_loaded:
+    'The career model is not loaded. Train it with step9_train_career_model.py, then restart the Python service.',
+  career_prediction_failed: 'The career model could not score this profile. Try again.',
   unsupported_file_type: 'That file type is not supported. Use a PDF, DOCX, MD, or TXT file.',
   file_too_large: 'That file is too large. The limit is 10 MB.',
   username_taken: 'That username is already taken. Pick another one.',
@@ -210,5 +216,16 @@ export const api = {
   },
   modelInfo(signal?: AbortSignal): Promise<ModelInfo> {
     return request<ModelInfo>('/api/system/model-info', { auth: false, signal });
+  },
+  careerOptions(signal?: AbortSignal): Promise<CareerOptions> {
+    return request<CareerOptions>('/api/career/options', { signal });
+  },
+  recommendCareer(profile: CareerProfileInput, signal?: AbortSignal): Promise<CareerRecommendationResponse> {
+    return request<CareerRecommendationResponse>('/api/career/recommend', {
+      method: 'POST',
+      body: profile,
+      signal,
+      timeoutMs: 60000,
+    });
   },
 };

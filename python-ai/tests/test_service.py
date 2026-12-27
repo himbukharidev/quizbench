@@ -65,6 +65,7 @@ def test_health_and_model_info(client):
     assert health.status_code == 200
     assert health.json()["model_loaded"] is True
     assert health.json()["model_name"] == "neural_network"
+    assert health.json()["career_model_loaded"] is True
 
     info = client.get("/model/info").json()
     assert info["model_loaded"] is True

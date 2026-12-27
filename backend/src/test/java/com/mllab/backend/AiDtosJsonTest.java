@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mllab.backend.dto.ai.AiDtos.AiAnswerItem;
 import com.mllab.backend.dto.ai.AiDtos.AiAttemptRequest;
 import com.mllab.backend.dto.ai.AiDtos.AiAttemptResponse;
+import com.mllab.backend.dto.ai.AiDtos.AiCareerRequest;
 import com.mllab.backend.dto.ai.AiDtos.AiQuizResponse;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -66,5 +67,27 @@ class AiDtosJsonTest {
         assertEquals("Top", attempt.predictedClass());
         assertEquals(0.9, attempt.probabilities().get("Top"));
         assertEquals(2, attempt.results().get(0).correctIndex());
+    }
+
+    @Test
+    void serializesCareerRequestInSnakeCase() throws Exception {
+        AiCareerRequest request = new AiCareerRequest(
+                List.of("Investigative", "Conventional"),
+                List.of("Programming", "Critical Thinking"),
+                List.of("Deductive Reasoning"),
+                List.of("Technology & Computing", "Mathematics"),
+                List.of("Software Development", "Data, Databases & Analytics"),
+                List.of("Python", "Git"));
+        JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(request));
+        assertEquals("Investigative", json.get("interests").get(0).asText());
+        assertEquals("Programming", json.get("skills").get(0).asText());
+        assertEquals("Deductive Reasoning", json.get("abilities").get(0).asText());
+        assertEquals("Technology & Computing", json.get("subjects").get(0).asText());
+        assertEquals("Mathematics", json.get("subjects").get(1).asText());
+        assertEquals("Software Development", json.get("tech_areas").get(0).asText());
+        assertEquals("Data, Databases & Analytics", json.get("tech_areas").get(1).asText());
+        assertEquals("Python", json.get("software_tools").get(0).asText());
+        assertFalse(json.has("techAreas"));
+        assertFalse(json.has("softwareTools"));
     }
 }

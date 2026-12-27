@@ -126,6 +126,13 @@ export const NetworkIcon = createIcon(
   </>,
 );
 
+export const CompassIcon = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m15.5 8.5-2 5-5 2 2-5z" />
+  </>,
+);
+
 export const EyeIcon = createIcon(
   <>
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />

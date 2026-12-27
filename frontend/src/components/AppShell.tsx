@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSystemStatus } from '../context/SystemStatusContext';
 import { initials } from '../lib/format';
 import { PageLoader } from './Feedback';
-import { DeskIcon, HistoryIcon, LogOutIcon, NetworkIcon } from './Icons';
+import { CompassIcon, DeskIcon, HistoryIcon, LogOutIcon, NetworkIcon } from './Icons';
 import { Logo } from './Logo';
 import './AppShell.css';
 
@@ -70,6 +70,10 @@ export function AppShell() {
             <DeskIcon size={19} />
             Desk
           </NavLink>
+          <NavLink to="/career" className={navClass}>
+            <CompassIcon size={19} />
+            Career
+          </NavLink>
           <NavLink to="/history" className={navClass}>
             <HistoryIcon size={19} />
             History
@@ -107,6 +111,9 @@ export function AppShell() {
         <nav className="topbar__nav" aria-label="Main">
           <NavLink to="/" end className={topNavClass}>
             Desk
+          </NavLink>
+          <NavLink to="/career" className={topNavClass}>
+            Career
           </NavLink>
           <NavLink to="/history" className={topNavClass}>
             History

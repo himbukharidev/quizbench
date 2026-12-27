@@ -212,3 +212,54 @@ export interface ErrorEnvelope {
     details?: FieldViolation[];
   };
 }
+
+export interface CareerNamedOption {
+  name: string;
+  description: string;
+}
+
+export interface CareerCategoryOption {
+  name: string;
+  category: string;
+}
+
+export interface CareerOptions {
+  occupation_count: number;
+  score_note: string;
+  interests: CareerNamedOption[];
+  skills: CareerCategoryOption[];
+  abilities: CareerCategoryOption[];
+  subjects: CareerNamedOption[];
+  tech_areas: CareerNamedOption[];
+  software_tools: string[];
+}
+
+export interface CareerRecommendation {
+  occupation_code: string;
+  title: string;
+  score: number;
+  description: string;
+  explanation: string;
+  matching_skills: string[];
+  skills_to_improve: string[];
+  relevant_abilities: string[];
+  matching_abilities: string[];
+  matching_interests: string[];
+  matching_subjects: string[];
+  related_software: string[];
+}
+
+export interface CareerRecommendationResponse {
+  occupation_count: number;
+  recommendations: CareerRecommendation[];
+  score_note: string;
+}
+
+export interface CareerProfileInput {
+  interests: string[];
+  skills: string[];
+  abilities: string[];
+  subjects: string[];
+  techAreas: string[];
+  softwareTools: string[];
+}

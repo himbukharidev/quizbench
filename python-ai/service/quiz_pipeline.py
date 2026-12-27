@@ -37,7 +37,6 @@ from step3_generate_quiz import (
 )
 
 from .errors import DocumentError
-from .gemini_quiz import generate_gemini_quiz
 
 K_RANGE_MIN = 4
 K_RANGE_MAX = 10
@@ -125,10 +124,6 @@ def _balance_difficulties(questions: list[dict]) -> list[dict]:
 def generate_quiz(
     title: str, paragraphs: list[tuple[str, str]], seed: int | None = None
 ) -> dict:
-    gemini_quiz = generate_gemini_quiz(title, paragraphs, seed=seed)
-    if gemini_quiz is not None:
-        return gemini_quiz
-
     chunks = chunk_paragraphs(paragraphs, doc_id="uploaded", doc_title=title)
     return generate_quiz_from_chunks(chunks, title, seed=seed)
 
