@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs / local env
+*.log
+.env
+service.env
+
+# Local scratch downloads
+*.zip_old
+
+# Java / Maven
+backend/target/
+backend/data/
+*.h2.db
+*.mv.db
+*.trace.db
+.tools/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/*.local
+

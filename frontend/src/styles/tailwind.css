@@ -1,0 +1,40 @@
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './base.css' layer(base);
+
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-body: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --color-paper: #eef1f5;
+  --color-paper-2: #e2e8ef;
+  --color-surface: #ffffff;
+  --color-ink: #0b1b2b;
+  --color-ink-2: #2b3f54;
+  --color-muted: #5d7085;
+  --color-line: #d2dae4;
+  --color-line-strong: #afc0d0;
+  --color-line-soft: #e4eaf1;
+  --color-blue: #2447f0;
+  --color-blue-strong: #1835c7;
+  --color-blue-soft: #e5eaff;
+  --color-blue-line: #b9c5ff;
+  --color-orange: #ff6b35;
+  --color-orange-soft: #ffe8dd;
+  --color-green: #0e9f6e;
+  --color-green-strong: #0a6e4c;
+  --color-green-soft: #ddf5ec;
+  --color-amber: #b86e00;
+  --color-amber-soft: #fbf0d7;
+  --color-red: #cc3d3d;
+  --color-red-strong: #a62b2b;
+  --color-red-soft: #fbe6e6;
+
+  --shadow-soft: 0 1px 2px rgba(11, 27, 43, 0.05), 0 18px 36px -28px rgba(11, 27, 43, 0.4);
+  --shadow-float: 0 22px 48px -24px rgba(11, 27, 43, 0.32), 0 2px 6px rgba(11, 27, 43, 0.06);
+}

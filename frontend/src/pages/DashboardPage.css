@@ -1,0 +1,271 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice--warn {
+  background: var(--amber-soft);
+  border: 1px solid #e9d19a;
+  color: #6f4400;
+}
+
+.notice strong {
+  font-weight: 700;
+}
+
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(250px, 0.78fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.how-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 22px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  color: #eaf0f7;
+}
+
+.how-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, #000, transparent 82%);
+}
+
+.how-card > * {
+  position: relative;
+}
+
+.how-card h2 {
+  font-size: 1.32rem;
+  color: #ffffff;
+}
+
+.how-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  margin-top: 22px;
+  padding: 0;
+}
+
+.how-list li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.how-list__num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: #d6e2ef;
+}
+
+.how-list strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: #f4f7fb;
+}
+
+.how-list p {
+  color: #a9bacb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.how-card__note {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: #8fa3b8;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.quizzes {
+  margin-top: 42px;
+}
+
+.quiz-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.quiz-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 230px) 36px;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 8px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: inherit;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.quiz-row:hover {
+  background: rgba(255, 255, 255, 0.64);
+}
+
+.quiz-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.quiz-row__title {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 1.12rem;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.quiz-row__meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.quiz-row__mix {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quiz-row__mix .mix-legend {
+  margin-top: 8px;
+}
+
+.quiz-row__go {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  background: var(--surface);
+  justify-self: end;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.quiz-row:hover .quiz-row__go {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.quiz-list-skeleton {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.quiz-list-skeleton__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  align-items: center;
+  gap: 22px;
+  padding: 22px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.quiz-list-skeleton__main {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+@media (max-width: 1040px) {
+  .desk-grid {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 16px;
+  }
+
+  .how-card {
+    padding: 22px 18px 18px;
+  }
+}
+
+@media (max-width: 860px) {
+  .desk-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .how-card__note {
+    margin-top: 22px;
+  }
+
+  .how-list {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 680px) {
+  .quizzes {
+    margin-top: 34px;
+  }
+
+  .quiz-row {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 10px 14px;
+    padding: 16px 4px;
+  }
+
+  .quiz-row__mix {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .quiz-row__go {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .quiz-list-skeleton__row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 20px 4px;
+  }
+}

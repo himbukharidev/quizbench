@@ -1,0 +1,11 @@
+cluster,size,top_terms,most_central_chunk
+0,7,"model, reduces, examples, measures, learning, squared, test, set, machine, supervised, labeled, correct",Regularization reduces model complexity and helps improve generalization.
+1,7,"learning, clustering, unsupervised, task, features, large, data, rate, update, labels, target, distance",Clustering is the most common unsupervised learning task.
+2,16,"zero, input, regression, features, value, layer, function, sigmoid, line, output, uses, linear",Linear regression predicts a continuous target value from one or more input features.
+3,15,"training, gradient, data, small, using, weights, descent, parameters, randomly, overfitting, validation, updates",Mini-batch gradient descent updates the weights using small subsets of the training data.
+4,22,"positive, predicted, predictions, systems, mean, false, cases, absolute, positives, gives, distance, error",True positives are positive cases that were correctly predicted as positive.
+5,6,"cluster, choosing, centroids, points, clusters, means, sum, values, detection, belong, assigned, score","It starts by choosing K initial centroids, one for each cluster."
+6,7,"classes, classification, spam, binary, probability, class, function, set, task, classifier, space, decision","Binary classification has exactly two classes, such as spam and not spam."
+7,9,"groups, data, hidden, segmentation, structure, patterns, called, layers, popular, learning, network, belong","The goal is to discover hidden patterns, groups, or structure in the data."
+8,5,"makes, rules, hand, complex, backpropagation, errors, cost, large, machine, positive, allows, non",This data-driven approach makes it useful when the rules are too complex to write by hand.
+9,2,"perceptron, linearly, separable, problem, neural, network, learn, patterns, zero, weights, weighted, weight","A perceptron fails on problems that are not linearly separable, such as the XOR problem."
