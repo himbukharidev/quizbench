@@ -92,7 +92,7 @@ export interface AttemptResult {
   avgTimeSec: number;
   features: AttemptFeatures;
   predictedClass: PredictedClass | string;
-  probabilities: Record<string, number>;
+  probabilities?: Record<string, number>;
   durationSec: number;
   startedAt: string;
   submittedAt: string;
@@ -178,19 +178,6 @@ export interface AblationResult {
   macro_f1?: number;
 }
 
-export interface RealBenchmark {
-  key?: string;
-  dataset?: string;
-  rows?: number;
-  train_size?: number;
-  test_size?: number;
-  class_counts?: Record<string, number>;
-  selected_model?: string;
-  accuracy?: number;
-  macro_f1?: number;
-  note?: string;
-}
-
 export interface ModelInfo {
   model_loaded?: boolean;
   model_name?: string;
@@ -208,7 +195,6 @@ export interface ModelInfo {
   } | null;
   cross_validation?: CrossValidation | null;
   ablation?: Record<string, AblationResult> | null;
-  real_benchmarks?: RealBenchmark[] | null;
 }
 
 export interface FieldViolation {

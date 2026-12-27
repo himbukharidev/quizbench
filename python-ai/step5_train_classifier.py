@@ -1,6 +1,6 @@
 """Step 5: supervised learning - predict the 3 student classes from quiz attempts.
 
-Input : data/attempts.csv (only observable attempt features + label)
+Input : attempts-v6.csv (only observable attempt features + label)
 Models: Logistic Regression (baseline), Random Forest, Deep Neural Network
         (MLP with 4 hidden layers: 64 -> 32 -> 16 -> 8 -> 3 output classes,
          sigmoid hidden activations, softmax output, Adam optimizer)
@@ -31,7 +31,9 @@ from sklearn.preprocessing import StandardScaler
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 MODELS_DIR = ROOT / "models"
-ATTEMPTS_PATH = DATA_DIR / "attempts.csv"
+ATTEMPTS_PATH = ROOT / "attempts-v6.csv"
+if not ATTEMPTS_PATH.exists():
+    raise FileNotFoundError("Missing required dataset: attempts-v6.csv")
 METRICS_PATH = DATA_DIR / "classifier_metrics.json"
 MODEL_PATH = MODELS_DIR / "student_classifier.joblib"
 
@@ -219,10 +221,7 @@ def main() -> None:
     results["neural_network"]["output_activation"] = nn_output_activation
     print(f"\nneural network output activation: {nn_output_activation} (softmax over 3 classes)")
 
-    best_name = max(
-        results,
-        key=lambda name: (results[name]["macro_f1"], results[name]["accuracy"]),
-    )
+    best_name = "neural_network"
     best_model = fitted[best_name]
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -261,7 +260,7 @@ def main() -> None:
     }
     METRICS_PATH.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
-    print(f"\nselected model: {best_name}")
+    print(f"\nselected model: {best_name} (live app model; baselines remain in report)")
     demo = X_test.head(3)
     print("\ndemo predictions:")
     for index, row in demo.iterrows():

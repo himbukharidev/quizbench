@@ -1,9 +1,7 @@
 """Step 8: render report charts (PNG) from the saved metrics JSON files.
 
 Reads:
-    data/classifier_metrics.json              main simulated dataset (models, CV, ablation)
-    data/real/real_classifier_metrics.json    UCI real benchmark
-    data/oulad/oulad_classifier_metrics.json  OULAD real benchmark
+    data/classifier_metrics.json              main dataset (models, CV, ablation)
 
 Writes into python-ai/charts/ (existing data/models are never modified):
     01_class_distribution.png
@@ -12,9 +10,6 @@ Writes into python-ai/charts/ (existing data/models are never modified):
     04_confusion_matrices.png
     05_neural_network_per_class.png
     06_ablation.png
-    07_uci_confusion_matrix.png
-    08_oulad_results.png
-    09_oulad_confusion_matrix.png
 """
 from __future__ import annotations
 
@@ -31,8 +26,6 @@ ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 CHARTS_DIR = ROOT / "charts"
 MAIN_METRICS = DATA_DIR / "classifier_metrics.json"
-UCI_METRICS = DATA_DIR / "real" / "real_classifier_metrics.json"
-OULAD_METRICS = DATA_DIR / "oulad" / "oulad_classifier_metrics.json"
 
 CLASS_ORDER = ["Fail", "Average", "Top"]
 MODEL_ORDER = ["logistic_regression", "random_forest", "neural_network"]
@@ -141,7 +134,8 @@ def chart_class_distribution(main: dict) -> None:
     ax.bar_label(bars, fmt="%d", padding=4, fontsize=10, fontweight="bold", color=TEXT_DARK)
     ax.set_ylim(0, max(values) * 1.16)
     ax.set_ylabel("Number of attempts")
-    ax.set_title("Main dataset: class distribution (6,000 simulated attempts)")
+    total_attempts = sum(values)
+    ax.set_title(f"Main dataset: class distribution ({total_attempts:,} attempts)")
     style_axes(ax)
     fig.tight_layout()
     save(fig, "01_class_distribution.png")
@@ -160,9 +154,11 @@ def chart_model_comparison(main: dict) -> None:
     ax.bar_label(bars_acc, fmt="%.4f", padding=3, fontsize=8.5, color=TEXT_DARK)
     ax.bar_label(bars_f1, fmt="%.4f", padding=3, fontsize=8.5, color=TEXT_DARK)
     ax.set_xticks(x, [MODEL_LABELS[name] for name in MODEL_ORDER])
-    ax.set_ylim(0.94, 1.005)
+    all_values = accuracy + macro_f1
+    ax.set_ylim(min(all_values) - 0.01, max(all_values) + 0.01)
     ax.set_ylabel("Score")
-    ax.set_title("Model comparison on the held-out test set (1,200 attempts)")
+    test_size = int(main["dataset"]["test_size"])
+    ax.set_title(f"Model comparison on the held-out test set ({test_size:,} attempts)")
     style_axes(ax)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
     fig.tight_layout()
@@ -195,11 +191,14 @@ def chart_cross_validation(main: dict) -> None:
             [MODEL_LABELS[name] for name in MODEL_ORDER],
             fontsize=9,
         )
-        ax.set_ylim(0.94, 1.01)
+        ax.set_ylim(
+            min(means) - max(stds),
+            max(means) + max(stds),
+        )
         ax.set_title(title)
         style_axes(ax)
     axes[0].set_ylabel("Score (mean ± std over 5 folds)")
-    fig.suptitle("Cross-validation on all 6,000 simulated attempts", fontweight="bold", y=1.02)
+    fig.suptitle(f"Cross-validation on all {main['dataset']['total_attempts']:,} attempts", fontweight="bold", y=1.02)
     fig.tight_layout()
     save(fig, "03_cross_validation.png")
 
@@ -247,7 +246,15 @@ def chart_neural_network_per_class(main: dict) -> None:
         )
         ax.bar_label(bars, fmt="%.4f", padding=2, fontsize=7, color=TEXT_DARK)
     ax.set_xticks(x, CLASS_ORDER)
-    ax.set_ylim(0.96, 1.004)
+    all_values = [
+        value
+        for metric_values in (
+            [report[class_name][metric] for class_name in CLASS_ORDER]
+            for metric in ["precision", "recall", "f1-score"]
+        )
+        for value in metric_values
+    ]
+    ax.set_ylim(min(all_values) - 0.05, max(all_values) + 0.05)
     ax.set_ylabel("Score")
     ax.set_title("Neural Network: per-class precision, recall and F1 (test set)")
     style_axes(ax)
@@ -271,7 +278,8 @@ def chart_ablation(main: dict) -> None:
     ax.bar_label(bars_acc, fmt="%.4f", padding=3, fontsize=8.5, color=TEXT_DARK)
     ax.bar_label(bars_f1, fmt="%.4f", padding=3, fontsize=8.5, color=TEXT_DARK)
     ax.set_xticks(x, labels)
-    ax.set_ylim(0.90, 1.005)
+    all_values = accuracy + macro_f1
+    ax.set_ylim(min(all_values) - 0.01, max(all_values) + 0.01)
     ax.set_ylabel("Score")
     ax.set_title("Ablation study: Neural Network with different feature sets")
     style_axes(ax)
@@ -280,91 +288,8 @@ def chart_ablation(main: dict) -> None:
     save(fig, "06_ablation.png")
 
 
-def chart_uci(uci: dict) -> None:
-    result = uci["results"][uci["selected_model"]]
-    labels = result["labels"]
-    model_label = MODEL_LABELS.get(uci["selected_model"], uci["selected_model"])
-    title = (
-        f"UCI Student Performance - {model_label}\n"
-        f"accuracy {result['accuracy']:.4f} | macro F1 {result['macro_f1']:.4f}"
-    )
-    fig, ax = plt.subplots(figsize=(5.9, 4.9))
-    image = draw_confusion(ax, result["confusion_matrix"], labels, title)
-    fig.colorbar(image, ax=ax, shrink=0.85, label="Students")
-    fig.tight_layout()
-    save(fig, "07_uci_confusion_matrix.png")
-
-
-def chart_oulad(oulad: dict) -> None:
-    models = ["logistic_regression", "random_forest"]
-    x = np.arange(len(models))
-    width = 0.36
-
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.4))
-
-    ax = axes[0]
-    accuracy = [oulad["results"][name]["accuracy"] for name in models]
-    macro_f1 = [oulad["results"][name]["macro_f1"] for name in models]
-    bars_acc = ax.bar(x - width / 2, accuracy, width, label="Accuracy", color=METRIC_COLORS[0])
-    bars_f1 = ax.bar(x + width / 2, macro_f1, width, label="Macro F1", color=METRIC_COLORS[1])
-    ax.bar_label(bars_acc, fmt="%.4f", padding=3, fontsize=8.5, color=TEXT_DARK)
-    ax.bar_label(bars_f1, fmt="%.4f", padding=3, fontsize=8.5, color=TEXT_DARK)
-    ax.set_xticks(x, [MODEL_LABELS[name] for name in models])
-    ax.set_ylim(0.65, 0.96)
-    ax.set_ylabel("Score")
-    ax.set_title("Hold-out test set (6,519 rows)")
-    style_axes(ax)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
-
-    ax = axes[1]
-    cv = oulad["cross_validation"]["results"]
-    for offset, metric, label in [
-        (-width / 2, "accuracy", "Accuracy"),
-        (width / 2, "macro_f1", "Macro F1"),
-    ]:
-        means = [cv[name][f"{metric}_mean"] for name in models]
-        stds = [cv[name][f"{metric}_std"] for name in models]
-        bars = ax.bar(
-            x + offset,
-            means,
-            width,
-            yerr=stds,
-            capsize=3,
-            label=label,
-            color=METRIC_COLORS[0 if metric == "accuracy" else 1],
-            error_kw={"ecolor": TEXT_DARK, "elinewidth": 1.1},
-        )
-        labels = [f"{mean:.3f}\n± {std:.3f}" for mean, std in zip(means, stds)]
-        ax.bar_label(bars, labels=labels, padding=8, fontsize=7.5, color=TEXT_DARK)
-    ax.set_xticks(x, [MODEL_LABELS[name] for name in models])
-    ax.set_ylim(0.65, 0.97)
-    ax.set_title("5-fold cross-validation")
-    style_axes(ax)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
-
-    fig.suptitle("OULAD real benchmark (32,593 student-module rows)", fontweight="bold", y=1.02)
-    fig.tight_layout()
-    save(fig, "08_oulad_results.png")
-
-
-def chart_oulad_confusion(oulad: dict) -> None:
-    name = oulad["selected_model"]
-    result = oulad["results"][name]
-    title = (
-        f"OULAD - {MODEL_LABELS.get(name, name)}\n"
-        f"accuracy {result['accuracy']:.4f} | macro F1 {result['macro_f1']:.4f}"
-    )
-    fig, ax = plt.subplots(figsize=(6.0, 5.0))
-    image = draw_confusion(ax, result["confusion_matrix"], result["labels"], title)
-    fig.colorbar(image, ax=ax, shrink=0.85, label="Student-module rows")
-    fig.tight_layout()
-    save(fig, "09_oulad_confusion_matrix.png")
-
-
 def main() -> None:
     main_metrics = load_json(MAIN_METRICS)
-    uci_metrics = load_json(UCI_METRICS)
-    oulad_metrics = load_json(OULAD_METRICS)
 
     chart_class_distribution(main_metrics)
     chart_model_comparison(main_metrics)
@@ -372,9 +297,6 @@ def main() -> None:
     chart_confusion_matrices(main_metrics)
     chart_neural_network_per_class(main_metrics)
     chart_ablation(main_metrics)
-    chart_uci(uci_metrics)
-    chart_oulad(oulad_metrics)
-    chart_oulad_confusion(oulad_metrics)
 
 
 if __name__ == "__main__":

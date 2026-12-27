@@ -6,7 +6,7 @@ Run from python-ai/:
 Endpoints:
     GET  /health          -> service + model status
     GET  /model/info      -> architecture, features, full test metrics (per-class reports,
-                             confusion matrices), CV, ablation, real benchmarks
+                             confusion matrices), CV, ablation
     POST /documents/quiz  -> upload PDF/DOCX/MD/TXT (+ optional ?seed=N) -> quiz + answer key
     POST /attempts        -> submitted answers -> score, 7 features, Top/Average/Fail
     POST /predict         -> 7 attempt features -> Top/Average/Fail + probabilities
@@ -293,6 +293,7 @@ def _run_prediction(features: dict[str, Any]) -> tuple[str, dict[str, float]]:
         raise PredictionError(str(exc)) from exc
 
 
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
@@ -315,38 +316,6 @@ def _read_metrics_file(path: Path) -> dict[str, Any] | None:
 
 def _load_metrics() -> dict[str, Any] | None:
     return _read_metrics_file(METRICS_PATH)
-
-
-REAL_BENCHMARK_FILES = (
-    ("uci_student_performance", ROOT / "data" / "real" / "real_classifier_metrics.json"),
-    ("oulad", ROOT / "data" / "oulad" / "oulad_classifier_metrics.json"),
-)
-
-
-def _load_real_benchmarks() -> list[dict[str, Any]]:
-    benchmarks: list[dict[str, Any]] = []
-    for key, path in REAL_BENCHMARK_FILES:
-        data = _read_metrics_file(path)
-        if not data:
-            continue
-        selected = data.get("selected_model")
-        result = (data.get("results") or {}).get(selected, {})
-        benchmarks.append(
-            {
-                "key": key,
-                "dataset": data.get("dataset"),
-                "rows": data.get("rows"),
-                "train_size": data.get("train_size"),
-                "test_size": data.get("test_size"),
-                "class_counts": data.get("class_counts"),
-                "selected_model": selected,
-                "accuracy": result.get("accuracy"),
-                "macro_f1": result.get("macro_f1"),
-                "note": data.get("usage")
-                or "Benchmark only; not loaded by the live predictor.",
-            }
-        )
-    return benchmarks
 
 
 @app.get("/model/info")
@@ -399,7 +368,6 @@ def model_info() -> dict[str, Any]:
         "test_metrics": test_metrics,
         "cross_validation": metrics.get("cross_validation") if metrics else None,
         "ablation": metrics.get("ablation") if metrics else None,
-        "real_benchmarks": _load_real_benchmarks(),
     }
 
 

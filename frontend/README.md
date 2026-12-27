@@ -5,8 +5,10 @@ Spring Boot backend at `http://localhost:8080` (see `../backend/README.md`); the
 calls the Python AI service. The browser never receives quiz answer keys.
 
 Stack: **React 19.3**, **React Router 7.18**, **TypeScript 7.1**, **Vite 8.4**,
-self-hosted variable fonts via `@fontsource-variable/*` (Bricolage Grotesque,
-Instrument Sans, JetBrains Mono). No UI framework or CSS library.
+**Tailwind CSS 4.3** (`@tailwindcss/vite`) for the model report and its dashboard link,
+and self-hosted variable fonts via `@fontsource-variable/*` (Bricolage Grotesque,
+Instrument Sans, JetBrains Mono). Other screens keep hand-written page CSS on shared
+design tokens.
 
 ## Run
 
@@ -58,7 +60,7 @@ CORS on the backend already allows `http://localhost:5173` (and `3000`,
 | `/attempt/:attemptId` | Attempt | Full-screen one-question-at-a-time quiz: elapsed timer, progress, option cards, answer sheet, Previous/Next, Submit and Leave dialogs, answer session restore. Keys: `1`-`4` pick an option, `ArrowLeft` / `ArrowRight` change question. |
 | `/result/:attemptId` | Result | Score ring, predicted class (Fail / Average / Top), class probabilities, "Model read" feature list, review with Missed / Correct filters and answer/source reveal. Refreshing or opening a fresh tab reloads the saved result from the server. |
 | `/history` | History | All submitted attempts, search (deferred), class filter, empty state without matches, clear filter, link back to each quiz/result. |
-| `/model` | Model report | Live neural network report: architecture and layer flow, training split, test accuracy and macro F1, class-wise precision/recall/F1/support, confusion matrix, 5-fold CV, feature ablation, model comparison, the 7 input features, and real UCI/OULAD benchmarks. Also linked from the dashboard. |
+| `/model` | Model report | Live neural network report: architecture and layer flow, training split, test accuracy and macro F1, class-wise precision/recall/F1/support, confusion matrix, 5-fold CV, feature ablation, model comparison, the 7 input features, and generated model charts. Styled with Tailwind utilities and linked from the dashboard. |
 | `*` | Not found | Friendly 404 with links back. Unknown quiz/attempt IDs show a clear error panel. |
 
 Protected routes redirect to `/login` and return to the original path after login.
@@ -99,13 +101,16 @@ metrics, per-class report, confusion matrices, CV, ablation, real benchmarks).
   answer review, visible `:focus-visible` rings, `aria-current` navigation, live
   status messages for toasts/upload, keyboard shortcuts on the attempt page,
   `prefers-reduced-motion` support.
-- **Performance:** all routes are `React.lazy` chunks with per-page CSS, fonts are
-  bundled by Vite (no external font requests), list rows/options/review items are
-  memoized, attempt state uses a reducer, history search uses `useDeferredValue`,
-  filters use `useTransition`, the timer is driven by `requestAnimationFrame` and only
-  re-renders once per second, and fetch calls use `AbortController` cleanup.
-- Production build output: 64 modules; main JS ~280 kB (~89 kB gzip), Model report
-  chunk ~18 kB (~5 kB gzip), fonts and per-page CSS/JS emitted as separate cacheable assets.
+- **Performance:** all routes are `React.lazy` chunks; Tailwind utilities (model report
+  and dashboard link) are compiled into the main stylesheet with preflight omitted so the
+  existing pages are untouched, while other pages keep their scoped CSS. Fonts are bundled
+  by Vite (no external font requests), list rows/options/review items are memoized,
+  attempt state uses a reducer, history search uses `useDeferredValue`, filters use
+  `useTransition`, the timer is driven by `requestAnimationFrame` and only re-renders
+  once per second, and fetch calls use `AbortController` cleanup.
+- Production build output: 63 modules; main JS ~280 kB (~89 kB gzip), Model report JS
+  chunk ~28 kB (~8 kB gzip), main CSS ~53 kB (~16 kB gzip, shared base styles + Tailwind
+  utilities), fonts and lazy page CSS/JS emitted as separate cacheable assets.
 
 ## Project layout
 
@@ -117,6 +122,7 @@ frontend/
   src/
     main.tsx                  providers + router
     App.tsx                   lazy routes + protected layout
+    styles/tailwind.css       Tailwind v4 entry: theme tokens + utilities, imports base.css in a layer
     styles/base.css           design tokens, reset, shared components
     lib/
       types.ts                API DTO types + error envelope
@@ -134,15 +140,19 @@ frontend/
       Difficulty, ClozeText, Logo, Icons, ScrollToTop
     pages/
       LoginPage, DashboardPage, QuizOverviewPage, AttemptPage,
-      ResultPage, HistoryPage, ModelPage, NotFoundPage (+ matching .css files)
+      ResultPage, HistoryPage, NotFoundPage (+ matching .css files);
+      ModelPage.tsx (Tailwind utilities, no page CSS)
 ```
 
 ## Verification
 
-All green on 2026-12-27:
+All green on 2026-12-27, after converting the model report to Tailwind CSS v4.3.5:
 
 - `npm run typecheck` — passed.
-- `npm run build` — passed (64 modules; dist emitted).
+- `npm run build` — passed (63 modules; dist emitted).
+- Focused model-report browser check: `MODEL_CHECK_OK` on desktop 1440x980 and mobile
+  390x844, with exact stats/table/benchmark assertions, no overflow, class table fitting
+  at 390px, and the comparison table scrolling inside its card with a visible hint.
 - Live end-to-end test with a real FastAPI AI service, Spring Boot jar, Vite dev
   server, and Microsoft Edge (Playwright script kept in a temp folder, not part of the
   repo): register/login/logout/persistence, dashboard link to the model report and all
@@ -154,11 +164,11 @@ All green on 2026-12-27:
   run: `E2E_OK` / `ALL CHECKS PASSED`. The test's invalid-ID checks intentionally
   produce two expected HTTP 404s from `/api/quizzes/999999` and
   `/api/attempts?quizId=999999`.
-- Screenshots (desktop + mobile) were reviewed visually, including the model report;
-  its class table fits at 390px, the comparison table scrolls inside its card with a
-  visible hint, and the confusion matrix and feature/benchmark cards stack cleanly.
-  Login hero, mobile badge, mobile keyboard hint, and not-found styles were also
-  adjusted and rechecked.
+- Screenshots (desktop + mobile) were reviewed visually, including the model report and
+  existing pages (dashboard, login, attempt, result, history) to check the Tailwind setup
+  caused no visual regressions; the class table fits at 390px, the comparison table
+  scrolls inside its card with a visible hint, and the confusion matrix and
+  feature/benchmark cards stack cleanly.
 
 Note: this repo does not contain the Playwright test harness or screenshots; they were
 run from a temporary directory during verification.

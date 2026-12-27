@@ -1,6 +1,6 @@
 """Turn submitted quiz answers into the 7 model features.
 
-The formulas match step4_simulate_attempts.py exactly, so real attempts are
+The formulas match the dataset generation rules, so real attempts are
 scored on the same scale the neural network was trained on.
 """
 from __future__ import annotations

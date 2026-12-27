@@ -30,7 +30,16 @@ NON_HEADING_PREFIX = re.compile(
     r"^(?:figure|fig\.?|table|source|references|bibliography)\b", re.IGNORECASE
 )
 PAGE_NUMBER = re.compile(
-    r"^(?:page\s*)?\d{1,4}(?:\s*(?:/|of)\s*\d{1,4})?$", re.IGNORECASE
+    r"^(?:page\s*)?\d{1,4}(?:\s*(?:/|of)\s*(?:page\s*)?\d{1,4})?$",
+    re.IGNORECASE,
+)
+PAGE_MARKER = re.compile(
+    r"\b(?:page|pg\.?)\s*\d{1,4}(?:\s*(?:/|of)\s*\d{1,4})?\b",
+    re.IGNORECASE,
+)
+REFERENCE_MARKER = re.compile(
+    r"^(?:references?|bibliography|copyright|confidential|draft|www\.|https?://)",
+    re.IGNORECASE,
 )
 BULLET_PREFIX = re.compile(r"^(?:[\u2022\-\*\u2013\u2014])\s+")
 
@@ -122,7 +131,12 @@ def text_to_markdown(raw: str, fallback_title: str = "Document") -> str:
             buffer.clear()
 
     for line in body:
-        if not line or PAGE_NUMBER.match(line):
+        if (
+            not line
+            or PAGE_NUMBER.match(line)
+            or PAGE_MARKER.fullmatch(line)
+            or REFERENCE_MARKER.match(line)
+        ):
             flush_paragraph()
         elif looks_like_heading(line):
             flush_paragraph()

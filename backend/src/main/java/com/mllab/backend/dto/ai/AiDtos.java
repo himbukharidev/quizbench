@@ -68,6 +68,8 @@ public final class AiDtos {
             @JsonProperty("features") Map<String, Object> features,
             @JsonProperty("predicted_class") String predictedClass,
             @JsonProperty("probabilities") Map<String, Double> probabilities,
+            @JsonProperty("ouladPredictedClass") String ouladPredictedClass,
+            @JsonProperty("ouladProbabilities") Map<String, Double> ouladProbabilities,
             @JsonProperty("results") List<AiQuestionResult> results) {
     }
 }

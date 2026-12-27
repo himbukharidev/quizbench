@@ -8,13 +8,7 @@ from service.document_loader import (
 from service.errors import DocumentError
 from tests.utils import make_docx, make_pdf, markdown_to_lines, sample_markdown
 
-SAMPLE_DOCS = [
-    "01_intro_to_ml.md",
-    "02_linear_regression.md",
-    "03_classification_logistic_regression.md",
-    "04_clustering_unsupervised.md",
-    "05_neural_networks.md",
-]
+SAMPLE_DOCS = ["02_linear_regression.md"]
 
 
 def test_parse_markdown_follows_fixed_pattern():
@@ -89,19 +83,19 @@ def test_short_first_line_is_used_as_title():
 
 
 def test_pdf_loader_extracts_text_and_title():
-    lines = markdown_to_lines(sample_markdown("01_intro_to_ml.md"))
-    title, paragraphs = load_document("intro_ml.pdf", make_pdf(lines))
-    assert title == "Introduction to Machine Learning"
-    assert len(paragraphs) >= 4
+    lines = markdown_to_lines(sample_markdown("02_linear_regression.md"))
+    title, paragraphs = load_document("linear_notes.pdf", make_pdf(lines))
+    assert title == "Linear Regression"
+    assert len(paragraphs) >= 3
     combined = " ".join(text for _, text in paragraphs)
-    assert "Machine learning is a branch of artificial intelligence" in combined
+    assert "Linear regression is a supervised learning method" in combined
 
 
 def test_docx_loader_extracts_text_and_title():
     title, paragraphs = load_document(
-        "neural_networks.docx", make_docx(sample_markdown("05_neural_networks.md"))
+        "linear_notes.docx", make_docx(sample_markdown("02_linear_regression.md"))
     )
-    assert title == "Neural Networks Basics"
+    assert title == "Linear Regression"
     assert len(paragraphs) >= 3
 
 

@@ -7,22 +7,12 @@ Per chunk:
 """
 from __future__ import annotations
 
-import json
 import random
 import re
 from collections import Counter
-from pathlib import Path
 
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
-
-ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / "data"
-BANK_PATH = DATA_DIR / "question_bank.csv"
-CLUSTERS_PATH = DATA_DIR / "cluster_summary.csv"
-CHUNKS_PATH = DATA_DIR / "chunks.csv"
-QUESTIONS_PATH = DATA_DIR / "questions.csv"
-QUIZ_PATH = DATA_DIR / "quiz.json"
 
 RANDOM_SEED = 42
 QUIZ_SIZE = 10
@@ -36,6 +26,8 @@ REFERENTIAL_WORDS = {
 }
 NOT_DISTRACTORS = {
     "makes", "reduces", "called", "allows", "belong", "using", "choosing",
+    "chapter", "chapters", "section", "sections", "slide", "slides", "page", "pages",
+    "figure", "figures", "table", "tables", "source", "sources", "reference",
     "gives", "uses", "means", "set", "non", "randomly", "labeled", "assigned",
     "correct", "absolute", "popular", "learn", "update", "updates", "weighted",
     "weight", "large", "small", "line", "hand", "test", "most", "such",
@@ -122,9 +114,22 @@ def build_idf(chunks: pd.DataFrame) -> dict[str, float]:
     }
 
 
+PAGE_METADATA_RE = re.compile(
+    r"^(?:page\s*\d{1,4}(?:\s*(?:/|of)\s*\d{1,4})?|\d{1,4}\s*(?:/|of)\s*\d{1,4})$",
+    re.IGNORECASE,
+)
+
+
 def is_self_contained(text: str) -> bool:
     words = text.split()
-    if len(words) < 8:
+    cleaned = text.strip()
+    if len(words) < 10:
+        return False
+    if PAGE_METADATA_RE.fullmatch(cleaned):
+        return False
+    if re.search(r"\b(?:slide|chapter|page|table|figure|appendix)\s*\d*\b", cleaned, re.IGNORECASE) and len(words) < 12:
+        return False
+    if re.search(r"^(?:see|refer|as shown|as described|according to)\b", cleaned, re.IGNORECASE):
         return False
     first_word = re.sub(r"[^a-z]", "", words[0].lower())
     return first_word not in REFERENTIAL_WORDS
@@ -273,116 +278,3 @@ def _fallback_select(questions: list[dict], target_total: int) -> list[dict]:
                 break
             chosen.append(question)
     return chosen
-
-
-def main() -> None:
-    bank = pd.read_csv(BANK_PATH)
-    chunks = pd.read_csv(CHUNKS_PATH)
-    cluster_summary = pd.read_csv(CLUSTERS_PATH)
-
-    cluster_terms = {
-        int(row.cluster): {term.strip() for term in str(row.top_terms).split(",")}
-        for row in cluster_summary.itertuples()
-    }
-    idf = build_idf(chunks)
-    vocab_pool = sorted(word for word in idf if word.isalpha() and len(word) >= 4)
-    domain_pool = sorted(
-        word
-        for word in set().union(*cluster_terms.values())
-        if word.isalpha() and len(word) >= 4 and word not in NOT_DISTRACTORS
-    )
-    rng = random.Random(RANDOM_SEED)
-
-    questions: list[dict] = []
-    dropped: list[dict] = []
-    ordered = bank.sort_values(["cluster", "centrality"], ascending=[True, False])
-    for row in ordered.itertuples(index=False):
-        record = row._asdict()
-        question = build_question(
-            record,
-            cluster_terms.get(int(record["cluster"]), set()),
-            idf,
-            domain_pool,
-            vocab_pool,
-            rng,
-        )
-        if question is None:
-            dropped.append(record)
-        else:
-            questions.append(question)
-
-    for number, question in enumerate(questions, start=1):
-        question["question_id"] = f"Q{number:02d}"
-
-    print(f"candidates: {len(bank)} | questions built: {len(questions)} | dropped: {len(dropped)}")
-    for record in dropped:
-        print(f"  dropped [cluster {record['cluster']}]: {record['text']}")
-
-    quiz = select_quiz(questions, QUIZ_SIZE)
-
-    csv_rows = []
-    for question in questions:
-        csv_rows.append(
-            {
-                "question_id": question["question_id"],
-                "cluster": question["cluster"],
-                "difficulty": question["difficulty"],
-                "doc_id": question["doc_id"],
-                "section": question["section"],
-                "chunk_id": question["chunk_id"],
-                "question": question["question"],
-                **{
-                    f"option_{letter}": option
-                    for letter, option in zip("abcd", question["options"])
-                },
-                "answer_index": question["answer_index"],
-                "answer": question["answer"],
-                "source_text": question["source_text"],
-                "centrality": question["centrality"],
-            }
-        )
-    pd.DataFrame(csv_rows).to_csv(QUESTIONS_PATH, index=False)
-
-    quiz_payload = {
-        "quiz_id": "quiz_001",
-        "title": "Machine Learning Study Quiz",
-        "question_count": len(quiz),
-        "difficulty_mix": {
-            tier: sum(1 for q in quiz if q["difficulty"] == tier) for tier in TIERS
-        },
-        "source_documents": sorted({q["doc_id"] for q in quiz}),
-        "questions": [
-            {
-                "id": q["question_id"],
-                "cluster": q["cluster"],
-                "difficulty": q["difficulty"],
-                "question": q["question"],
-                "options": q["options"],
-                "answer_index": q["answer_index"],
-                "answer": q["answer"],
-                "source_text": q["source_text"],
-                "source": {
-                    "doc_id": q["doc_id"],
-                    "section": q["section"],
-                    "chunk_id": q["chunk_id"],
-                },
-            }
-            for q in quiz
-        ],
-    }
-    QUIZ_PATH.write_text(json.dumps(quiz_payload, indent=2), encoding="utf-8")
-
-    mix = quiz_payload["difficulty_mix"]
-    print(f"\nQUIZ: {len(quiz)} questions | hard={mix['hard']} medium={mix['medium']} easy={mix['easy']}")
-    for number, question in enumerate(quiz, start=1):
-        print(f"\n{number:2d}. [{question['difficulty']} | cluster {question['cluster']}] {question['question']}")
-        for index, option in enumerate(question["options"]):
-            marker = "*" if index == question["answer_index"] else " "
-            print(f"    {marker} {'ABCD'[index]}) {option}")
-
-    print(f"\nsaved: {QUESTIONS_PATH}")
-    print(f"saved: {QUIZ_PATH}")
-
-
-if __name__ == "__main__":
-    main()

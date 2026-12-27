@@ -639,6 +639,6 @@ class BackendApiIntegrationTest {
         probabilities.put("Fail", 0.1);
         probabilities.put("Average", 0.8);
         probabilities.put("Top", 0.1);
-        return new AiAttemptResponse(10, 5, 5, 50.0, 0.35, 15.0, features, "Average", probabilities, List.of());
+        return new AiAttemptResponse(10, 5, 5, 50.0, 0.35, 15.0, features, "Average", probabilities, null, null, List.of());
     }
 }

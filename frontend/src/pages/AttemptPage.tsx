@@ -1,4 +1,4 @@
-import {
+﻿import {
   memo,
   useCallback,
   useEffect,
@@ -160,7 +160,7 @@ const QuestionCard = memo(function QuestionCard({
       <p className="question-hint">
         <span>Click a chosen answer again to clear it.</span>
         <span>
-          Keys: <kbd>1</kbd> to <kbd>4</kbd> choose, <kbd>←</kbd> <kbd>→</kbd> move.
+          Keys: <kbd>1</kbd> to <kbd>4</kbd> choose, <kbd>â†</kbd> <kbd>â†’</kbd> move.
         </span>
       </p>
     </article>
@@ -244,7 +244,7 @@ export default function AttemptPage() {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
 
-  useDocumentTitle(session ? `${session.title} — Quizbench` : 'Attempt — Quizbench');
+  useDocumentTitle(session ? `${session.title} â€” Quizbench` : 'Attempt â€” Quizbench');
 
   useEffect(() => {
     if (!session) return;

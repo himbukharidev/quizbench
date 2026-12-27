@@ -2,8 +2,8 @@
 cloze questions -> selected quiz. Used by POST /documents/quiz.
 
 The algorithm and constants mirror step2_cluster_questions.py and
-step3_generate_quiz.py so an uploaded document goes through the exact same
-pipeline that produced data/quiz.json.
+step3_generate_quiz.py so an uploaded document goes through the same
+quiz pipeline in memory.
 """
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ from step3_generate_quiz import (
 )
 
 from .errors import DocumentError
+from .gemini_quiz import generate_gemini_quiz
 
 K_RANGE_MIN = 4
 K_RANGE_MAX = 10
@@ -58,7 +59,16 @@ def chunk_paragraphs(
     rows: list[dict[str, object]] = []
     chunk_id = 0
     for section, text in paragraphs:
-        for sentence in split_sentences(text):
+        sentences = [
+            sentence.strip()
+            for sentence in split_sentences(text)
+            if len(sentence.strip().split()) >= 6
+        ]
+        for index in range(0, len(sentences), 2):
+            cleaned = " ".join(sentences[index:index + 2]).strip()
+            word_count = len(cleaned.split())
+            if word_count < 10:
+                continue
             chunk_id += 1
             rows.append(
                 {
@@ -66,8 +76,8 @@ def chunk_paragraphs(
                     "doc_title": doc_title,
                     "section": section,
                     "chunk_id": chunk_id,
-                    "text": sentence,
-                    "word_count": len(sentence.split()),
+                    "text": cleaned,
+                    "word_count": word_count,
                 }
             )
     return pd.DataFrame(rows)
@@ -115,6 +125,10 @@ def _balance_difficulties(questions: list[dict]) -> list[dict]:
 def generate_quiz(
     title: str, paragraphs: list[tuple[str, str]], seed: int | None = None
 ) -> dict:
+    gemini_quiz = generate_gemini_quiz(title, paragraphs, seed=seed)
+    if gemini_quiz is not None:
+        return gemini_quiz
+
     chunks = chunk_paragraphs(paragraphs, doc_id="uploaded", doc_title=title)
     return generate_quiz_from_chunks(chunks, title, seed=seed)
 
@@ -128,8 +142,11 @@ def generate_quiz_from_chunks(
     vectorizer = TfidfVectorizer(
         stop_words="english",
         sublinear_tf=True,
-        max_df=0.5,
+        ngram_range=(1, 2),
+        max_df=0.55,
         min_df=2,
+        strip_accents="unicode",
+        token_pattern=r"(?u)\b[a-zA-Z][a-zA-Z0-9_-]{2,}\b",
     )
     try:
         X = vectorizer.fit_transform(chunks["text"])
@@ -143,6 +160,19 @@ def generate_quiz_from_chunks(
             "The document does not contain enough repeated content to build a quiz.",
             code="quiz_generation_failed",
         )
+
+    similarity = cosine_similarity(X)
+    keep_indexes: list[int] = []
+    for index in range(len(chunks)):
+        if any(similarity[index, kept] >= 0.92 for kept in keep_indexes):
+            continue
+        keep_indexes.append(index)
+    if len(keep_indexes) != len(chunks):
+        chunks = chunks.iloc[keep_indexes].reset_index(drop=True)
+        X = X[keep_indexes]
+
+    if len(chunks) < MIN_CHUNKS:
+        raise DocumentError(SHORT_DOCUMENT_MESSAGE, code="document_too_short")
 
     max_k = min(K_RANGE_MAX, len(chunks) // 2)
     if max_k < K_RANGE_MIN:

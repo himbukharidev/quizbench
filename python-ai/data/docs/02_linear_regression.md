@@ -1,16 +1,38 @@
 # Linear Regression
 
-## What Is Linear Regression?
-Linear regression predicts a continuous target value from one or more input features. Simple linear regression uses a single feature and fits a straight line through the data. Multiple linear regression uses several features by learning one weight for each feature. The intercept shifts the line and represents the prediction when all features are zero.
+## Supervised Learning
+Linear regression is a supervised learning method used to predict a continuous numeric value. For example, it can estimate house prices from features such as size and location.
 
-## The Cost Function
-The cost function measures how far the model's predictions are from the true values. Mean squared error is the average of the squared differences between predictions and targets. Squaring the errors makes large mistakes count more heavily and keeps the cost positive. Training aims to find the parameters that minimize this cost function.
+The learning process uses labeled training examples to find the relationship between input features and the target value. The model learns parameters that reduce prediction error.
+
+## The Linear Model
+A simple linear regression model has one input feature and one target. It predicts the target using a slope and an intercept.
+
+The equation y equals m times x plus b includes the coefficient m and the intercept b. The slope describes how the target changes when the input increases by one unit.
+
+Multiple linear regression uses several input features. It combines feature values with learned coefficients to produce one numeric prediction.
+
+## Cost Function
+Training usually minimizes mean squared error. Mean squared error calculates the average of the squared differences between predicted values and actual values.
+
+Squaring differences makes large errors more costly. It also makes the cost function smooth, which helps optimization algorithms find minimum values.
 
 ## Gradient Descent
-Gradient descent is an iterative optimization algorithm used to minimize the cost function. It repeatedly updates the parameters in the direction opposite to the gradient. The learning rate controls the size of each update step. A learning rate that is too large can make training diverge, while one that is too small makes training very slow.
+Gradient descent is an optimization algorithm that changes model parameters to reduce cost. It calculates the gradient of the cost function and moves parameters in the opposite direction.
 
-## Evaluating Regression Models
-Mean absolute error reports the average absolute difference between predictions and actual values. Root mean squared error gives more weight to large errors and is in the same units as the target. The coefficient of determination, or R-squared, measures how much variance the model explains. An R-squared value close to one indicates a strong fit, while a value near zero indicates a weak fit.
+The learning rate controls the size of each update. A learning rate that is too small makes training slow, while a learning rate that is too large may cause divergence.
 
-## Overfitting and Regularization
-Overfitting happens when a model memorizes the training data and performs poorly on new data. Ridge regression adds an L2 penalty that shrinks the weights toward zero. Lasso regression adds an L1 penalty that can force some weights to become exactly zero. Regularization reduces model complexity and helps improve generalization.
+## Assumptions and Evaluation
+Linear regression assumes a roughly linear relationship, independent observations, constant variance, and limited multicollinearity. Violating these assumptions may reduce model reliability.
+
+The coefficient of determination, known as R-squared, measures how much target variance is explained by the model. A value near one indicates that the model explains more variance than a value near zero.
+
+## Regularization
+Regularization adds a penalty to the cost function to discourage large coefficients. Ridge regression uses an L2 penalty, while Lasso regression uses an L1 penalty.
+
+Lasso can reduce some coefficients to exactly zero. Ridge generally keeps all coefficients but makes them smaller.
+
+## Practical Training
+Feature scaling helps gradient descent converge when input features have very different numerical ranges. It usually gives each feature a similar scale.
+
+Cross-validation divides data into training and validation parts. It helps estimate how well the model will perform on unseen examples.

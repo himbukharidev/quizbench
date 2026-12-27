@@ -5,9 +5,7 @@ import io
 import re
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DOCS_DIR = DATA_DIR / "docs"
-
+DOCS_DIR = Path(__file__).resolve().parent.parent / "data" / "docs"
 
 def sample_markdown(name: str) -> str:
     return (DOCS_DIR / name).read_text(encoding="utf-8")

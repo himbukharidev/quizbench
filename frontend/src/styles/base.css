@@ -1,4 +1,6 @@
 :root {
+  --motion-duration: 0.25s;
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --paper: #eef1f5;
   --paper-2: #e2e8ef;
   --surface: #ffffff;
@@ -34,6 +36,9 @@
   color-scheme: light;
 }
 
+/* Performance-conscious transitions: only interactive elements.
+   Avoid global transitions on all elements to prevent layout thrash. */
+
 *,
 *::before,
 *::after {
@@ -52,7 +57,7 @@ html {
 body {
   font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ink);
   background: var(--paper);
   min-height: 100vh;
@@ -249,11 +254,11 @@ a {
   touch-action: manipulation;
   white-space: nowrap;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.1s ease,
-    box-shadow 0.15s ease;
+    background-color var(--motion-duration) var(--motion-ease),
+    border-color var(--motion-duration) var(--motion-ease),
+    color var(--motion-duration) var(--motion-ease),
+    transform var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease);
 }
 
 .btn:active:not(:disabled) {
@@ -370,7 +375,7 @@ a {
 }
 
 .back-link svg {
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-duration) var(--motion-ease);
 }
 
 .back-link:hover {
@@ -412,9 +417,9 @@ a {
   font-size: 15.5px;
   color: var(--ink);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background-color 0.15s ease;
+    border-color var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease),
+    background-color var(--motion-duration) var(--motion-ease);
 }
 
 .input::placeholder {
@@ -769,7 +774,7 @@ a {
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 22px;
   box-shadow: 0 28px 64px -20px rgba(4, 14, 26, 0.55);
-  animation: dialog-in 0.18s ease-out;
+  animation: dialog-in var(--motion-duration) ease-out;
 }
 
 @keyframes dialog-in {
@@ -852,7 +857,7 @@ a {
   box-shadow: var(--shadow-float);
   font-size: 14px;
   line-height: 1.45;
-  animation: toast-in 0.2s ease-out;
+  animation: toast-in var(--motion-duration) ease-out;
 }
 
 @keyframes toast-in {
@@ -985,9 +990,9 @@ a {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.14s ease,
-    color 0.14s ease,
-    box-shadow 0.14s ease;
+    background-color var(--motion-duration) var(--motion-ease),
+    color var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease);
 }
 
 .segmented button:hover:not([aria-pressed='true']) {
